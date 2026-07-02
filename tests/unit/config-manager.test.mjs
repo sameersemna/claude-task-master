@@ -85,7 +85,12 @@ const DEFAULT_CONFIG = {
 		defaultSubtasks: 5,
 		defaultPriority: 'medium',
 		projectName: 'Task Master',
-		ollamaBaseURL: 'http://localhost:11434/api'
+		ollamaBaseURL: 'http://localhost:11434/api',
+		ollamaEnabled: false,
+		ollamaModels: {
+			main: null,
+			research: null
+		}
 	}
 };
 

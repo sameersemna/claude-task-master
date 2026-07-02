@@ -54,6 +54,11 @@ const DEFAULTS = {
 		defaultPriority: 'medium',
 		projectName: 'Task Master',
 		ollamaBaseURL: 'http://localhost:11434/api',
+		ollamaEnabled: false,
+		ollamaModels: {
+			main: null,
+			research: null
+		},
 		bedrockBaseURL: 'https://bedrock.us-east-1.amazonaws.com',
 		responseLanguage: 'English',
 		enableCodebaseAnalysis: true,
@@ -158,7 +163,15 @@ function _loadAndValidateConfig(explicitRoot = null, options = {}) {
 							? { ...defaults.models.fallback, ...parsedConfig.models.fallback }
 							: { ...defaults.models.fallback }
 				},
-				global: { ...defaults.global, ...parsedConfig?.global },
+				global: {
+					...defaults.global,
+					...parsedConfig?.global,
+					// Deep merge ollamaModels to preserve defaults for unset roles
+					ollamaModels: {
+						...defaults.global.ollamaModels,
+						...(parsedConfig?.global?.ollamaModels || {})
+					}
+				},
 				claudeCode: { ...defaults.claudeCode, ...parsedConfig?.claudeCode },
 				codexCli: { ...defaults.codexCli, ...parsedConfig?.codexCli },
 				grokCli: { ...defaults.grokCli, ...parsedConfig?.grokCli }
@@ -694,6 +707,30 @@ function getProjectName(explicitRoot = null) {
 function getOllamaBaseURL(explicitRoot = null) {
 	// Directly return value from config
 	return getGlobalConfig(explicitRoot).ollamaBaseURL;
+}
+
+/**
+ * Check if Ollama is enabled as a first-class provider.
+ * When enabled and healthy, Ollama can replace paid API providers.
+ * @param {string|null} explicitRoot - Optional explicit path to the project root.
+ * @returns {boolean} True if Ollama is enabled
+ */
+function getOllamaEnabled(explicitRoot = null) {
+	return getGlobalConfig(explicitRoot).ollamaEnabled === true;
+}
+
+/**
+ * Get the Ollama model configured for a specific role.
+ * @param {string} role - The role ('main', 'research', 'fallback')
+ * @param {string|null} explicitRoot - Optional explicit path to the project root.
+ * @returns {string|null} The model name or null if not configured for this role
+ */
+function getOllamaModelForRole(role, explicitRoot = null) {
+	const ollamaModels = getGlobalConfig(explicitRoot).ollamaModels;
+	if (!ollamaModels || typeof ollamaModels !== 'object') {
+		return null;
+	}
+	return ollamaModels[role] || null;
 }
 
 function getAzureBaseURL(explicitRoot = null) {
@@ -1297,6 +1334,8 @@ export {
 	getDefaultPriority,
 	getProjectName,
 	getOllamaBaseURL,
+	getOllamaEnabled,
+	getOllamaModelForRole,
 	getAzureBaseURL,
 	getBedrockBaseURL,
 	getResponseLanguage,

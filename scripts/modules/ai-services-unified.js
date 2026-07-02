@@ -18,6 +18,8 @@ import {
 	getMainModelId,
 	getMainProvider,
 	getOllamaBaseURL,
+	getOllamaEnabled,
+	getOllamaModelForRole,
 	getParametersForRole,
 	getResearchModelId,
 	getResearchProvider,
@@ -58,6 +60,9 @@ import {
 
 // Import the provider registry
 import ProviderRegistry from '../../src/provider-registry/index.js';
+
+// Import Ollama health check for first-class provider support
+import { checkOllamaHealth } from '../../src/utils/ollama-health-check.js';
 
 // Create provider instances
 const PROVIDERS = {
@@ -585,6 +590,39 @@ async function _unifiedServiceRunner(serviceType, params) {
 					);
 				continue;
 			}
+
+			// --- Ollama First-Class Provider Override ---
+			// If Ollama is enabled and has a model configured for this role,
+			// check if the Ollama server is healthy. If so, use Ollama instead
+			// of the configured paid provider. This allows Ollama to serve as
+			// a drop-in replacement that doesn't require API keys.
+			if (getOllamaEnabled(effectiveProjectRoot)) {
+				const ollamaModel = getOllamaModelForRole(
+					currentRole,
+					effectiveProjectRoot
+				);
+				if (ollamaModel) {
+					const ollamaBaseURL =
+						getOllamaBaseURL(effectiveProjectRoot) ||
+						'http://localhost:11434';
+					const health = await checkOllamaHealth(ollamaBaseURL);
+
+					if (health.healthy) {
+						log(
+							'info',
+							`Ollama is healthy. Overriding role '${currentRole}' to use Ollama model '${ollamaModel}' instead of '${providerName}/${modelId}'.`
+						);
+						providerName = 'ollama';
+						modelId = ollamaModel;
+					} else {
+						log(
+							'warn',
+							`Ollama is enabled but not healthy: ${health.error}. Falling back to configured provider '${providerName}' for role '${currentRole}'.`
+						);
+					}
+				}
+			}
+			// --- End Ollama Override ---
 
 			// Get provider instance
 			provider = _getProvider(providerName?.toLowerCase());
