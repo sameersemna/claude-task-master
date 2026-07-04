@@ -44,6 +44,7 @@ const mockGetBaseUrlForRole = jest.fn();
 const mockGetAllProviders = jest.fn();
 const mockGetOllamaBaseURL = jest.fn();
 const mockGetOllamaEnabled = jest.fn(() => false);
+const mockGetOllamaDefaultModel = jest.fn(() => null);
 const mockGetOllamaModelForRole = jest.fn(() => null);
 const mockGetAzureBaseURL = jest.fn();
 const mockGetBedrockBaseURL = jest.fn();
@@ -118,6 +119,7 @@ jest.unstable_mockModule('../../scripts/modules/config-manager.js', () => ({
 	getAllProviders: mockGetAllProviders,
 	getOllamaBaseURL: mockGetOllamaBaseURL,
 	getOllamaEnabled: mockGetOllamaEnabled,
+	getOllamaDefaultModel: mockGetOllamaDefaultModel,
 	getOllamaModelForRole: mockGetOllamaModelForRole,
 	getAzureBaseURL: mockGetAzureBaseURL,
 	getBedrockBaseURL: mockGetBedrockBaseURL,
@@ -342,7 +344,8 @@ jest.unstable_mockModule('../../src/utils/ollama-health-check.js', () => ({
 	checkOllamaHealth: jest.fn(() =>
 		Promise.resolve({ healthy: false, error: 'Mock: Ollama not available' })
 	),
-	clearOllamaHealthCache: jest.fn()
+	clearOllamaHealthCache: jest.fn(),
+	normalizeOllamaBaseURL: jest.fn((url) => url.replace(/\/api$/, ''))
 }));
 
 // Import the module to test (AFTER mocks)

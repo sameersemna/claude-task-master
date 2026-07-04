@@ -1,0 +1,61 @@
+## How to Test parse_prd Tool
+
+### Option 1: Using MCP Inspector (Recommended)
+
+```bash
+# 1. Start the MCP server
+cd /home/sameer/Shared/Sync/Private/Apps/services/mcp/claude-task-master
+npm run mcp-server
+
+# 2. Open MCP Inspector in browser
+# http://localhost:6274
+
+# 3. Find 'parse_prd' in tools list and click it
+```
+
+### Option 2: Using Test Scripts
+
+```bash
+# Quick test
+bash test-parse-prd-quick.sh
+
+# Basic test
+bash test-parse-prd-tool.sh
+
+# Advanced test
+bash test-parse-prd-advanced.sh
+```
+
+---
+
+## parse_prd Tool Parameters
+
+| Parameter | Required | Description |
+|-----------|----------|-------------|
+| `input` | Yes | Path to PRD file (.txt, .md) |
+| `projectRoot` | Yes | Absolute path to project directory |
+| `output` | No | Output path for tasks.json |
+| `numTasks` | No | Number of tasks to generate (default: 10) |
+| `tag` | No | Tag context for the project |
+| `force` | No | Overwrite existing file (default: false) |
+| `research` | No | Enable research mode (default: false) |
+| `append` | No | Append to existing tasks (default: false) |
+
+---
+
+## Example Tool Call
+
+```json
+{
+    "jsonrpc": "2.0",
+    "method": "tools/call",
+    "params": {
+        "name": "parse_prd",
+        "arguments": {
+            "input": "/home/sameer/Shared/Sync/Private/Apps/services/mcp/claude-task-master/.taskmaster/docs/quick-test-prd.txt",
+            "projectRoot": "/home/sameer/Shared/Sync/Private/Apps/services/mcp/claude-task-master"
+        }
+    },
+    "id": 1
+}
+```

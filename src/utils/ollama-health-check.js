@@ -9,6 +9,31 @@ import http from 'http';
 import https from 'https';
 
 /**
+ * Normalize an Ollama base URL to ensure consistent format.
+ * Handles both 'http://host:port' and 'http://host:port/api' formats.
+ * Always returns the URL without trailing /api or /api/ suffix.
+ *
+ * @param {string} baseURL - The raw base URL from config
+ * @returns {string} Normalized base URL (e.g., 'http://localhost:11434')
+ */
+function normalizeOllamaBaseURL(baseURL) {
+	// Remove trailing slashes first
+	let cleaned = baseURL.replace(/\/+$/, '');
+
+	// Remove /api suffix if present (common in config defaults)
+	if (cleaned.endsWith('/api')) {
+		cleaned = cleaned.slice(0, -4);
+	}
+
+	return cleaned;
+}
+
+/**
+ * Export the normalization function for testing purposes
+ */
+export { normalizeOllamaBaseURL };
+
+/**
  * @typedef {Object} OllamaHealthResult
  * @property {boolean} healthy - Whether the Ollama server is reachable
  * @property {string[]} [models] - List of available model names (if healthy)
@@ -43,16 +68,17 @@ export async function checkOllamaHealth(
 	}
 
 	try {
-		const url = new URL(baseURL);
+		// Normalize the URL to handle both 'http://host:port' and 'http://host:port/api' formats
+		const normalizedBaseURL = normalizeOllamaBaseURL(baseURL);
+		const url = new URL(normalizedBaseURL);
 		const isHttps = url.protocol === 'https:';
 		const port = url.port || (isHttps ? 443 : 80);
-		const basePath = url.pathname.replace(/\/$/, '');
 
 		const result = await new Promise((resolve) => {
 			const options = {
 				hostname: url.hostname,
 				port: parseInt(port, 10),
-				path: `${basePath}/api/tags`,
+				path: '/api/tags', // Always use /api/tags - the standard Ollama endpoint
 				method: 'GET',
 				headers: { Accept: 'application/json' },
 				timeout: 5000 // 5 second timeout for health check

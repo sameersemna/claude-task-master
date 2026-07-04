@@ -6,8 +6,8 @@
 	"type": "module",
 	"bin": {
 		"task-master": "dist/task-master.js",
-		"task-master-mcp": "dist/mcp-server.js",
-		"task-master-ai": "dist/mcp-server.js"
+		"task-master-mcp": "bin/task-master-mcp.js",
+		"task-master-ai": "bin/task-master-mcp.js"
 	},
 	"publishConfig": {
 		"provenance": true,
@@ -39,8 +39,8 @@
 		"version": "changeset version && node ./.github/scripts/sync-manifest-version.mjs && npm i --package-lock-only",
 		"release": "node ./.github/scripts/release.mjs",
 		"publish-packages": "turbo run build lint test && changeset version && changeset publish",
-		"inspector": "npx @modelcontextprotocol/inspector node dist/mcp-server.js",
-		"mcp-server": "node dist/mcp-server.js",
+		"inspector": "npx @modelcontextprotocol/inspector node --import file://$(pwd)/mcp-server/preload.mjs dist/mcp-server.js",
+		"mcp-server": "node --import file://$(pwd)/mcp-server/preload.mjs dist/mcp-server.js",
 		"format-check": "biome format .",
 		"format": "biome format . --write",
 		"deps:check": "manypkg check || echo 'Note: Workspace package version warnings are expected for internal @tm/* packages'",

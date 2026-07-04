@@ -110,7 +110,7 @@ class TaskMasterMCPServer {
 			event.session.server.sendLoggingMessage({
 				data: {
 					context: event.session.context,
-					message: `MCP Server connected: ${event.session.name}`
+					message: `MCP Server connected: ${event.session.name || 'unknown client'}`
 				},
 				level: 'info'
 			});
@@ -134,10 +134,13 @@ class TaskMasterMCPServer {
 		if (session) {
 			// Make sure session has required capabilities
 			if (!session.clientCapabilities || !session.clientCapabilities.sampling) {
+				// Sampling is only needed for AI provider features (e.g., asking the LLM to generate task expansions).
+				// Most MCP clients (Inspector, Cursor, Claude Desktop, etc.) don't advertise sampling.
+				// Core tools work fine without it.
 				session.server.sendLoggingMessage({
 					data: {
 						context: session.context,
-						message: `MCP session missing required sampling capabilities, providers not registered`
+						message: `AI provider features unavailable — client does not support MCP sampling. Core tools work normally.`
 					},
 					level: 'info'
 				});
@@ -154,13 +157,8 @@ class TaskMasterMCPServer {
 			const providerRegistry = ProviderRegistry.getInstance();
 			providerRegistry.registerProvider('mcp', mcpProvider);
 
-			session.server.sendLoggingMessage({
-				data: {
-					context: session.context,
-					message: `MCP Server connected`
-				},
-				level: 'info'
-			});
+			// Note: Connection message already sent in the 'connect' handler above.
+			// No need to duplicate it here.
 		} else {
 			session.server.sendLoggingMessage({
 				data: {

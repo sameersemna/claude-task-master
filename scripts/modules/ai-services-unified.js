@@ -18,6 +18,7 @@ import {
 	getMainModelId,
 	getMainProvider,
 	getOllamaBaseURL,
+	getOllamaDefaultModel,
 	getOllamaEnabled,
 	getOllamaModelForRole,
 	getParametersForRole,
@@ -62,7 +63,10 @@ import {
 import ProviderRegistry from '../../src/provider-registry/index.js';
 
 // Import Ollama health check for first-class provider support
-import { checkOllamaHealth } from '../../src/utils/ollama-health-check.js';
+import {
+	checkOllamaHealth,
+	normalizeOllamaBaseURL
+} from '../../src/utils/ollama-health-check.js';
 
 // Create provider instances
 const PROVIDERS = {
@@ -334,7 +338,9 @@ function _getRoleConfiguration(role, projectRoot) {
 		}
 	};
 
-	return roleConfigs[role] || null;
+	const config = roleConfigs[role];
+	log('debug', `_getRoleConfiguration('${role}') returned: provider='${config?.provider}', modelId='${config?.modelId}'`);
+	return config || null;
 }
 
 /**
@@ -578,6 +584,9 @@ async function _unifiedServiceRunner(serviceType, params) {
 			providerName = roleConfig.provider;
 			modelId = roleConfig.modelId;
 
+			// Debug logging to trace provider resolution
+			log('debug', `Role '${currentRole}' resolved to provider: '${providerName}', model: '${modelId}'`);
+
 			if (!providerName || !modelId) {
 				log(
 					'warn',
@@ -591,33 +600,31 @@ async function _unifiedServiceRunner(serviceType, params) {
 				continue;
 			}
 
-			// --- Ollama First-Class Provider Override ---
-			// If Ollama is enabled and has a model configured for this role,
-			// check if the Ollama server is healthy. If so, use Ollama instead
-			// of the configured paid provider. This allows Ollama to serve as
-			// a drop-in replacement that doesn't require API keys.
+			// --- Ollama First-Class Provider Override (Optional) ---
+			// If Ollama is enabled via ollamaEnabled config, check health and override.
+			// This is a convenience feature - users can also set provider: "ollama" directly
+			// in models.main/research/fallback for explicit control without health checks.
 			if (getOllamaEnabled(effectiveProjectRoot)) {
 				const ollamaModel = getOllamaModelForRole(
 					currentRole,
 					effectiveProjectRoot
 				);
 				if (ollamaModel) {
-					const ollamaBaseURL =
-						getOllamaBaseURL(effectiveProjectRoot) ||
-						'http://localhost:11434';
+					const rawOllamaBaseURL = getOllamaBaseURL(effectiveProjectRoot);
+					const ollamaBaseURL = rawOllamaBaseURL || 'http://localhost:11434';
 					const health = await checkOllamaHealth(ollamaBaseURL);
 
 					if (health.healthy) {
 						log(
 							'info',
-							`Ollama is healthy. Overriding role '${currentRole}' to use Ollama model '${ollamaModel}' instead of '${providerName}/${modelId}'.`
+							`Ollama is healthy. Overriding role '${currentRole}' to use Ollama model '${ollamaModel}'.`
 						);
 						providerName = 'ollama';
 						modelId = ollamaModel;
 					} else {
 						log(
 							'warn',
-							`Ollama is enabled but not healthy: ${health.error}. Falling back to configured provider '${providerName}' for role '${currentRole}'.`
+							`Ollama is enabled but not healthy: ${health.error}. Using configured provider '${providerName}' for role '${currentRole}'.`
 						);
 					}
 				}
@@ -644,15 +651,26 @@ async function _unifiedServiceRunner(serviceType, params) {
 			if (providerName?.toLowerCase() === 'azure' && !baseURL) {
 				baseURL = getAzureBaseURL(effectiveProjectRoot);
 				log('debug', `Using global Azure base URL: ${baseURL}`);
-			} else if (providerName?.toLowerCase() === 'ollama' && !baseURL) {
-				// For Ollama, use the global Ollama base URL if role-specific URL is not configured
-				baseURL = getOllamaBaseURL(effectiveProjectRoot);
-				log('debug', `Using global Ollama base URL: ${baseURL}`);
-			} else if (providerName?.toLowerCase() === 'bedrock' && !baseURL) {
-				// For Bedrock, use the global Bedrock base URL if role-specific URL is not configured
+			}
+
+			// For Ollama, ALWAYS use the global ollamaBaseURL with normalization.
+			// ollama-ai-provider-v2 expects just host:port (no /api suffix) and appends
+			// /api/* endpoints itself. This ensures Ollama works as a first-class provider
+			// when configured directly in models.main/research/fallback.
+			if (providerName?.toLowerCase() === 'ollama') {
+				const rawOllamaBaseURL = getOllamaBaseURL(effectiveProjectRoot);
+				baseURL = normalizeOllamaBaseURL(rawOllamaBaseURL || 'http://localhost:11434');
+				log('debug', `Using normalized Ollama base URL: ${baseURL}`);
+			}
+
+			// For Bedrock, use the global Bedrock base URL if role-specific URL is not configured
+			if (providerName?.toLowerCase() === 'bedrock' && !baseURL) {
 				baseURL = getBedrockBaseURL(effectiveProjectRoot);
 				log('debug', `Using global Bedrock base URL: ${baseURL}`);
 			}
+
+			// Debug: Log provider name before API key resolution
+			log('debug', `Provider name for API key resolution: '${providerName}'`);
 
 			// Get AI parameters for the current role
 			roleParams = getParametersForRole(currentRole, effectiveProjectRoot);

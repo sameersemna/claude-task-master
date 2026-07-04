@@ -55,6 +55,7 @@ const DEFAULTS = {
 		projectName: 'Task Master',
 		ollamaBaseURL: 'http://localhost:11434/api',
 		ollamaEnabled: false,
+		ollamaDefaultModel: 'qwen3.6:27b-q8_0',
 		ollamaModels: {
 			main: null,
 			research: null
@@ -721,6 +722,8 @@ function getOllamaEnabled(explicitRoot = null) {
 
 /**
  * Get the Ollama model configured for a specific role.
+ * If the role has a specific model configured, use it.
+ * Otherwise, fall back to the default Ollama model if one is set.
  * @param {string} role - The role ('main', 'research', 'fallback')
  * @param {string|null} explicitRoot - Optional explicit path to the project root.
  * @returns {string|null} The model name or null if not configured for this role
@@ -730,7 +733,18 @@ function getOllamaModelForRole(role, explicitRoot = null) {
 	if (!ollamaModels || typeof ollamaModels !== 'object') {
 		return null;
 	}
-	return ollamaModels[role] || null;
+	const roleModel = ollamaModels[role];
+	// If role has specific model, use it; otherwise use default if available
+	return roleModel || getOllamaDefaultModel(explicitRoot);
+}
+
+/**
+ * Get the default Ollama model to use when no role-specific model is configured.
+ * @param {string|null} explicitRoot - Optional explicit path to the project root.
+ * @returns {string|null} The default model name or null if not configured
+ */
+function getOllamaDefaultModel(explicitRoot = null) {
+	return getGlobalConfig(explicitRoot).ollamaDefaultModel || null;
 }
 
 function getAzureBaseURL(explicitRoot = null) {
@@ -1335,6 +1349,7 @@ export {
 	getProjectName,
 	getOllamaBaseURL,
 	getOllamaEnabled,
+	getOllamaDefaultModel,
 	getOllamaModelForRole,
 	getAzureBaseURL,
 	getBedrockBaseURL,
