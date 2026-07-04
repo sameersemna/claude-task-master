@@ -2,15 +2,15 @@
   "models": {
     "main": {
       "provider": "ollama",
-      "modelId": "gemma4:31b",
+      "modelId": "gpt-oss:20b-cloud",
       "maxTokens": 32000,
       "temperature": 0.2
     },
     "research": {
       "provider": "ollama",
-      "modelId": "gemma4:31b",
-      "maxTokens": 16000,
-      "temperature": 0.5
+      "modelId": "deepseek-v4-pro:cloud",
+      "maxTokens": 32000,
+      "temperature": 0.2
     },
     "fallback": {
       "provider": "ollama",

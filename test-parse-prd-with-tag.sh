@@ -73,7 +73,7 @@ function sendRequest(request) {
             }
         };
         server.stdout.on('data', responseHandler);
-        setTimeout(() => { server.stdout.off('data', responseHandler); reject(new Error('Timeout')); }, 15000);
+        setTimeout(() => { server.stdout.off('data', responseHandler); reject(new Error('Timeout')); }, 180000);
     });
 }
 
