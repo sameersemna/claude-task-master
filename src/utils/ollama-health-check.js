@@ -11,18 +11,22 @@ import https from 'https';
 /**
  * Normalize an Ollama base URL to ensure consistent format.
  * Handles both 'http://host:port' and 'http://host:port/api' formats.
- * Always returns the URL without trailing /api or /api/ suffix.
+ * 
+ * IMPORTANT: ollama-ai-provider-v2 expects the baseURL to include /api suffix
+ * (default: http://127.0.0.1:11434/api). This function ensures the /api suffix
+ * is always present so that when the provider appends paths like /chat or /generate,
+ * the final URL is correct (e.g., http://host:port/api/chat).
  *
  * @param {string} baseURL - The raw base URL from config
- * @returns {string} Normalized base URL (e.g., 'http://localhost:11434')
+ * @returns {string} Normalized base URL with /api suffix (e.g., 'http://localhost:11434/api')
  */
 function normalizeOllamaBaseURL(baseURL) {
 	// Remove trailing slashes first
 	let cleaned = baseURL.replace(/\/+$/, '');
 
-	// Remove /api suffix if present (common in config defaults)
-	if (cleaned.endsWith('/api')) {
-		cleaned = cleaned.slice(0, -4);
+	// Ensure /api suffix is present (ollama-ai-provider-v2 expects this)
+	if (!cleaned.endsWith('/api')) {
+		cleaned = cleaned + '/api';
 	}
 
 	return cleaned;

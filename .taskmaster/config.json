@@ -1,45 +1,45 @@
 {
-	"models": {
-		"main": {
-			"provider": "ollama",
-			"modelId": "qwen3.6:27b-q8_0",
-			"maxTokens": 32000,
-			"temperature": 0.2
-		},
-		"research": {
-			"provider": "ollama",
-			"modelId": "qwen3.6:27b-q8_0",
-			"maxTokens": 16000,
-			"temperature": 0.5
-		},
-		"fallback": {
-			"provider": "ollama",
-			"modelId": "qwen3.6:27b-q8_0",
-			"maxTokens": 32000,
-			"temperature": 0.2
-		}
-	},
-	"global": {
-		"logLevel": "info",
-		"debug": false,
-		"defaultNumTasks": 10,
-		"defaultSubtasks": 5,
-		"defaultPriority": "medium",
-		"projectName": "Task Master",
-		"ollamaBaseURL": "http://promaxgb10-6116:11434/api",
-		"bedrockBaseURL": "https://bedrock.us-east-1.amazonaws.com",
-		"responseLanguage": "English",
-		"enableCodebaseAnalysis": true,
-		"enableProxy": false,
-		"anonymousTelemetry": true,
-		"userId": "1234567890",
-		"defaultTag": "master"
-	},
-	"claudeCode": {},
-	"codexCli": {},
-	"grokCli": {
-		"timeout": 120000,
-		"workingDirectory": null,
-		"defaultModel": "grok-4-latest"
-	}
+  "models": {
+    "main": {
+      "provider": "ollama",
+      "modelId": "gemma4:31b",
+      "maxTokens": 32000,
+      "temperature": 0.2
+    },
+    "research": {
+      "provider": "ollama",
+      "modelId": "gemma4:31b",
+      "maxTokens": 16000,
+      "temperature": 0.5
+    },
+    "fallback": {
+      "provider": "ollama",
+      "modelId": "gemma4:31b",
+      "maxTokens": 32000,
+      "temperature": 0.2
+    }
+  },
+  "global": {
+    "logLevel": "info",
+    "debug": false,
+    "defaultNumTasks": 10,
+    "defaultSubtasks": 5,
+    "defaultPriority": "medium",
+    "projectName": "Task Master",
+    "ollamaBaseURL": "http://promaxgb10-6116:11434",
+    "bedrockBaseURL": "https://bedrock.us-east-1.amazonaws.com",
+    "responseLanguage": "English",
+    "enableCodebaseAnalysis": true,
+    "enableProxy": false,
+    "anonymousTelemetry": true,
+    "userId": "1234567890",
+    "defaultTag": "master"
+  },
+  "claudeCode": {},
+  "codexCli": {},
+  "grokCli": {
+    "timeout": 120000,
+    "workingDirectory": null,
+    "defaultModel": "grok-4-latest"
+  }
 }

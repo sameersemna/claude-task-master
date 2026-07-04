@@ -6,6 +6,7 @@ import ora from 'ora';
 import { generateObjectService } from '../../ai-services-unified.js';
 import { LoggingConfig, prdResponseSchema } from './parse-prd-config.js';
 import { estimateTokens } from './parse-prd-helpers.js';
+import { TimeoutManager } from '../../../../src/utils/timeout-manager.js';
 
 /**
  * Handle non-streaming AI service call
@@ -25,23 +26,28 @@ export async function handleNonStreamingService(config, prompts) {
 	}
 
 	try {
-		// Call AI service
+		// Call AI service with timeout (3 minutes for large PRDs)
+		const timeoutMs = 180000; // 3 minutes
 		logger.report(
 			`Calling AI service to generate tasks from PRD${config.research ? ' with research-backed analysis' : ''}...`,
 			'info'
 		);
 
-		const aiServiceResponse = await generateObjectService({
-			role: config.research ? 'research' : 'main',
-			session: config.session,
-			projectRoot: config.projectRoot,
-			schema: prdResponseSchema,
-			objectName: 'tasks_data',
-			systemPrompt,
-			prompt: userPrompt,
-			commandName: 'parse-prd',
-			outputType: config.isMCP ? 'mcp' : 'cli'
-		});
+		const aiServiceResponse = await TimeoutManager.withTimeout(
+			generateObjectService({
+				role: config.research ? 'research' : 'main',
+				session: config.session,
+				projectRoot: config.projectRoot,
+				schema: prdResponseSchema,
+				objectName: 'tasks_data',
+				systemPrompt,
+				prompt: userPrompt,
+				commandName: 'parse-prd',
+				outputType: config.isMCP ? 'mcp' : 'cli'
+			}),
+			timeoutMs,
+			'AI object generation'
+		);
 
 		// Extract generated data
 		let generatedData = null;

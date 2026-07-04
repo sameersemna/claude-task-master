@@ -1,8 +1,22 @@
-Simple Todo App PRD
+# Test Project Requirements
 
-Create a basic todo list application with the following features:
-1. Add new todos
-2. Mark todos as complete
-3. Delete todos
+## Project Overview
+This is a simple web application for managing tasks and projects.
 
-That's it. Keep it simple.
+## Features
+- User authentication with email/password
+- Task management (create, read, update, delete)
+- Project organization with tags
+- Dashboard with statistics
+
+## Technical Requirements
+- Backend: Node.js with Express
+- Database: PostgreSQL
+- Cache: Redis
+- Frontend: React with TypeScript
+
+## Timeline
+- Phase 1: Setup and authentication (2 weeks)
+- Phase 2: Core features (3 weeks)
+- Phase 3: Advanced features (2 weeks)
+- Phase 4: Testing and deployment (1 week)

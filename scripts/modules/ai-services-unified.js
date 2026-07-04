@@ -654,9 +654,10 @@ async function _unifiedServiceRunner(serviceType, params) {
 			}
 
 			// For Ollama, ALWAYS use the global ollamaBaseURL with normalization.
-			// ollama-ai-provider-v2 expects just host:port (no /api suffix) and appends
-			// /api/* endpoints itself. This ensures Ollama works as a first-class provider
-			// when configured directly in models.main/research/fallback.
+			// IMPORTANT: ollama-ai-provider-v2 expects the baseURL to include /api suffix
+			// (default: http://127.0.0.1:11434/api). The normalizeOllamaBaseURL function
+			// ensures the /api suffix is always present, so when the provider appends
+			// paths like /chat or /generate, the final URL is correct (e.g., http://host:port/api/chat).
 			if (providerName?.toLowerCase() === 'ollama') {
 				const rawOllamaBaseURL = getOllamaBaseURL(effectiveProjectRoot);
 				baseURL = normalizeOllamaBaseURL(rawOllamaBaseURL || 'http://localhost:11434');

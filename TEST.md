@@ -16,14 +16,11 @@ npm run mcp-server
 ### Option 2: Using Test Scripts
 
 ```bash
-# Quick test
-bash test-parse-prd-quick.sh
-
 # Basic test
-bash test-parse-prd-tool.sh
+bash test-parse-prd.sh 
 
 # Advanced test
-bash test-parse-prd-advanced.sh
+bash test-parse-prd-with-tag.sh 
 ```
 
 ---
@@ -58,4 +55,15 @@ bash test-parse-prd-advanced.sh
     },
     "id": 1
 }
+```
+
+## CURL
+
+```bash
+curl -v -X POST http://promaxgb10-6116:11434/api/chat -H "Content-Type: application/json" -d '{
+  "model": "gemma4:31b",
+  "messages": [{"role": "user", "content": "Generate 5 tasks for a simple Node.js project with Feature A and Feature B. Return as JSON array with id, title, description, details, testStrategy, priority, dependencies, status fields."}],
+  "stream": false,
+  "format": "json"
+}' 2>&1 | head -100
 ```
