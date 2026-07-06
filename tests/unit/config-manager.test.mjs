@@ -87,7 +87,7 @@ const DEFAULT_CONFIG = {
 		projectName: 'Task Master',
 		ollamaBaseURL: 'http://localhost:11434/api',
 		ollamaEnabled: false,
-		ollamaDefaultModel: 'qwen3.6:27b-q8_0',
+		ollamaDefaultModel: 'llama3.2:latest',
 		ollamaModels: {
 			main: null,
 			research: null

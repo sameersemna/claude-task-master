@@ -300,6 +300,132 @@ node scripts/init.js
    task-master models list
    ```
 
+## MCP Server Transport Configuration
+
+### Transport Modes
+
+Task Master MCP server supports two transport modes:
+
+#### STDIO Mode (Default)
+- **Use case**: Local integration with Claude Desktop, Cursor, or other MCP clients
+- **Configuration**: No special configuration needed
+- **Command**: `npm run mcp-server`
+
+#### HTTP Mode (Remote Server)
+- **Use case**: Remote access, multi-client scenarios, or load balancing
+- **Configuration**: Set environment variables for HTTP transport
+- **Command**: `npm run mcp-server:http`
+
+### Environment Variables for HTTP Mode
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `MCP_TRANSPORT` | Transport mode: `stdio` or `httpStream` | `stdio` |
+| `MCP_PORT` | HTTP server port (when using httpStream) | `3000` |
+| `MCP_HOST` | HTTP server host | `0.0.0.0` |
+| `MCP_ENDPOINT` | HTTP endpoint path | `/mcp` |
+| `MCP_BASE_PATH` | Base path for routes | (none) |
+| `MCP_STATELESS` | Enable stateless mode | `false` |
+| `MCP_CORS` | Enable CORS | `true` |
+| `MCP_SSL_CERT` | SSL certificate file path | (none) |
+| `MCP_SSL_KEY` | SSL private key file path | (none) |
+| `MCP_SSL_CA` | SSL CA certificate file path | (none) |
+
+### Config Overrides via HTTP Headers
+
+When running in HTTP mode, you can override configuration per client connection by sending custom headers:
+
+**Header Format:**
+```
+X-TaskMaster-Config: {"models":{"main":{"modelId":"gpt-4o"}}}
+```
+
+**Example with curl:**
+```bash
+curl -X POST http://localhost:3000/mcp \
+  -H "Content-Type: application/json" \
+  -H "X-TaskMaster-Config: {\"models\":{\"main\":{\"modelId\":\"gpt-4o\"}},\"global\":{\"logLevel\":\"debug\"}}" \
+  -d '{"method":"initialize","params":{"capabilities":{},"clientInfo":{"name":"test","version":"1.0"},"protocolVersion":"2024-11-05"}}'
+```
+
+**Example with FastMCP client:**
+```typescript
+import { Client } from 'fastmcp';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+
+const transport = new StreamableHTTPClientTransport(
+  new URL('http://localhost:3000/mcp'),
+  {
+    headers: {
+      'X-TaskMaster-Config': JSON.stringify({
+        models: {
+          main: {
+            provider: 'openai',
+            modelId: 'gpt-4o'
+          }
+        },
+        global: {
+          logLevel: 'debug'
+        }
+      })
+    }
+  }
+);
+
+const client = new Client(
+  { name: 'my-client', version: '1.0' },
+  { capabilities: {} }
+);
+
+await client.connect(transport);
+```
+
+**Config Override Format:**
+The `X-TaskMaster-Config` header accepts a JSON object with the same structure as `.taskmaster/config.json`:
+
+```json
+{
+  "models": {
+    "main": {
+      "provider": "openai",
+      "modelId": "gpt-4o",
+      "maxTokens": 32000,
+      "temperature": 0.2
+    }
+  },
+  "global": {
+    "logLevel": "info",
+    "debug": false,
+    "defaultNumTasks": 10,
+    "defaultSubtasks": 5
+  }
+}
+```
+
+### Multi-Tenant Configuration
+
+HTTP mode with config overrides enables multi-tenant setups:
+
+1. **Different AI Models per Client**: Each client can use different AI providers/models
+2. **Custom Logging Levels**: Debug mode for specific clients without affecting others
+3. **Project-Specific Settings**: Different default tasks, subtasks, or priorities per client
+4. **Rate Limiting**: Stateless mode with different rate limits per client
+
+**Example: Multi-tenant setup**
+```bash
+# Client 1 - High-end models
+curl -X POST http://localhost:3000/mcp \
+  -H "X-TaskMaster-Config: {\"models\":{\"main\":{\"modelId\":\"claude-3-5-sonnet-20241022\"}}}"
+
+# Client 2 - Cost-effective models
+curl -X POST http://localhost:3000/mcp \
+  -H "X-TaskMaster-Config: {\"models\":{\"main\":{\"modelId\":\"claude-3-haiku-20240307\"}}}"
+
+# Client 3 - Debug mode
+curl -X POST http://localhost:3000/mcp \
+  -H "X-TaskMaster-Config: {\"global\":{\"logLevel\":\"debug\"}}"
+```
+
 8. **Troubleshooting**:
    - "MCP provider requires session context" → Ensure running in MCP environment
    - See the [MCP Provider Guide](./mcp-provider-guide.md) for detailed troubleshooting

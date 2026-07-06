@@ -1,0 +1,12 @@
+# HTTP Suite Test Project
+
+## Features
+- Feature A: User authentication
+- Feature B: Data processing
+- Feature C: API integration
+
+## Requirements
+- Use Node.js 18+
+- Include TypeScript
+- Add tests
+- Use ESLint

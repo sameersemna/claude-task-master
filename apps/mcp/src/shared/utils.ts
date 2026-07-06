@@ -361,6 +361,37 @@ export type ToolExecuteFn<TArgs = any, TResult = any> = (
 ) => Promise<TResult>;
 
 /**
+ * Extract config overrides from session headers
+ * @param session - The MCP session object
+ * @returns Configuration overrides object or undefined
+ */
+export function getConfigOverridesFromSession(session: any): any {
+	if (!session) return undefined;
+
+	// Check for config override header in session
+	// FastMCP provides headers in session.headers or session.request.headers
+	const headers = session.headers || session.request?.headers || {};
+
+	// Look for Task Master config override header
+	const configHeader = headers['x-taskmaster-config'] || headers['X-TaskMaster-Config'];
+
+	if (configHeader) {
+		try {
+			// Parse the config override from header
+			const configOverrides = JSON.parse(configHeader);
+			return configOverrides;
+		} catch (error) {
+			// Log but don't throw - config override is optional
+			if (typeof console !== 'undefined') {
+				console.warn(`Failed to parse config override header: ${error}`);
+			}
+		}
+	}
+
+	return undefined;
+}
+
+/**
  * Higher-order function that wraps MCP tool execution with:
  * - Normalized project root (via withNormalizedProjectRoot)
  * - TmCore instance creation
@@ -403,9 +434,13 @@ export function withToolContext<TArgs extends { projectRoot?: string }>(
 				dotenv.config({ path: envPath });
 			}
 
-			// Create tmCore instance
+			// Extract config overrides from session headers (HTTP mode only)
+			const configOverrides = getConfigOverridesFromSession(context.session);
+
+			// Create tmCore instance with optional config overrides
 			const tmCore = await createTmCore({
 				projectPath: args.projectRoot,
+				configuration: configOverrides,
 				loggerConfig: { mcpMode: true, logCallback: context.log }
 			});
 

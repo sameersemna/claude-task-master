@@ -67,3 +67,35 @@ curl -v -X POST http://promaxgb10-6116:11434/api/chat -H "Content-Type: applicat
   "format": "json"
 }' 2>&1 | head -100
 ```
+
+### HTTP Usage
+
+```bash
+# Start server in HTTP mode
+npm run mcp-server:http
+MCP_TRANSPORT=httpStream MCP_PORT=11407 MCP_HOST=0.0.0.0 npm run mcp-server
+
+# Run parse_prd test
+./test-parse-prd-http.sh
+
+# Run full test suite
+./test-http-suite.sh
+
+# With custom configuration
+MCP_HOST=localhost MCP_PORT=11407 ./test-http-suite.sh
+```
+
+
+sudo ss -tulpn | grep LISTEN | sort -V -k 5
+sudo lsof -i -P -n | grep LISTEN | sort -V -k 9
+
+sudo ss -tulpn | grep LISTEN | sort -t: -k2 -n
+sudo lsof -i -P -n | grep LISTEN | sort -t: -k2 -n
+
+sudo ss -tulpn | grep LISTEN | awk '{split($5, a, ":"); if (a[length(a)] >= 80) print}' | sort -t: -k2 -n
+sudo lsof -i -P -n | grep LISTEN | awk -F: '$2 >= 80' | sort -t: -k2 -n
+sudo lsof -i -P -n | grep LISTEN | awk -F: '{split($0, a, ":"); gsub(/[ \t\r\n\(\)LISTEN]/, "", a[length(a)]); if (a[length(a)] >= 80) print}' | sort -t: -k2 -n
+
+sudo ss -tulpn | grep LISTEN | awk '{ n=split($5, a, ":"); port=a[n]; if (port >= 80) print port, $0 }' | sort -n | cut -d' ' -f2-
+sudo lsof -i -P -n | grep LISTEN | awk '{ n=split($(NF-1), a, ":"); if (a[n] >= 80) print a[n], $0 }' | sort -n | cut -d' ' -f2-
+

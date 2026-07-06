@@ -1,102 +1,187 @@
-# Task Master
+# Task Master MCP Server
 
-### by [@eyaltoledano](https://x.com/eyaltoledano)
+A powerful Model Context Protocol (MCP) server for Task Master that enables AI assistants to manage tasks, tags, and project workflows.
 
-A task management system for AI-driven development with Claude, designed to work seamlessly with Cursor AI.
+## Features
 
-## Requirements
-
-- Node.js 14.0.0 or higher
-- Anthropic API key (Claude API)
-- Anthropic SDK version 0.39.0 or higher
-- OpenAI SDK (for Perplexity API integration, optional)
-
-## Configuration
-
-Taskmaster uses two primary configuration methods:
-
-1.  **`.taskmasterconfig` File (Project Root)**
-
-    - Stores most settings: AI model selections (main, research, fallback), parameters (max tokens, temperature), logging level, default priority/subtasks, project name.
-    - **Created and managed using `task-master models --setup` CLI command or the `models` MCP tool.**
-    - Do not edit manually unless you know what you are doing.
-
-2.  **Environment Variables (`.env` file or MCP `env` block)**
-    - Used **only** for sensitive **API Keys** (e.g., `ANTHROPIC_API_KEY`, `PERPLEXITY_API_KEY`, etc.) and specific endpoints (like `OLLAMA_BASE_URL`).
-    - **For CLI:** Place keys in a `.env` file in your project root.
-    - **For MCP/Cursor:** Place keys in the `env` section of your `.cursor/mcp.json` (or other MCP config according to the AI IDE or client you use) file under the `taskmaster-ai` server definition.
-
-**Important:** Settings like model choices, max tokens, temperature, and log level are **no longer configured via environment variables.** Use the `task-master models` command or tool.
-
-See the [Configuration Guide](docs/configuration.md) for full details.
+- **Multiple Transport Modes**: Run in STDIO mode for local integration or HTTP mode for remote access
+- **Config Overrides**: Override configuration via HTTP headers for multi-tenant setups
+- **Comprehensive Tool Set**: Full Task Master functionality through MCP tools
+- **Tag Support**: Multi-tag support for organizing tasks across different contexts
+- **Subtask Management**: Create, update, and manage nested subtasks
+- **Workflow Integration**: Start, stop, and manage task workflows
+- **Git Integration**: Automatic commit and push to version control
 
 ## Installation
 
 ```bash
-# Install globally
-npm install -g task-master-ai
-
-# OR install locally within your project
 npm install task-master-ai
 ```
 
-### Initialize a new project
+## Usage
+
+### STDIO Mode (Default)
+
+For local integration with Claude Desktop, Cursor, or other MCP clients:
 
 ```bash
-# If installed globally
-task-master init
+# Default stdio mode
+npx task-master-ai mcp-server
 
-# If installed locally
-npx task-master init
+# Or using npm script
+npm run mcp-server
 ```
 
-This will prompt you for project details and set up a new project with the necessary files and structure.
+### HTTP Mode (Remote Server)
 
-### Important Notes
-
-1. **ES Modules Configuration:**
-
-   - This project uses ES Modules (ESM) instead of CommonJS.
-   - This is set via `"type": "module"` in your package.json.
-   - Use `import/export` syntax instead of `require()`.
-   - Files should use `.js` or `.mjs` extensions.
-   - To use a CommonJS module, either:
-     - Rename it with `.cjs` extension
-     - Use `await import()` for dynamic imports
-   - If you need CommonJS throughout your project, remove `"type": "module"` from package.json, but Task Master scripts expect ESM.
-
-2. The Anthropic SDK version should be 0.39.0 or higher.
-
-## Quick Start with Global Commands
-
-After installing the package globally, you can use these CLI commands from any directory:
+For remote access or multi-client scenarios:
 
 ```bash
-# Initialize a new project
-task-master init
+# Start HTTP server on default port 3000
+npm run mcp-server:http
 
-# Parse a PRD and generate tasks
-task-master parse-prd your-prd.txt
-
-# List all tasks
-task-master list
-
-# Show the next task to work on
-task-master next
-
-# Generate task files
-task-master generate
+# Or with custom configuration
+MCP_TRANSPORT=httpStream MCP_PORT=8080 MCP_HOST=0.0.0.0 npm run mcp-server
 ```
 
-## Troubleshooting
+## Configuration
 
-### If `task-master init` doesn't respond:
+### Environment Variables
 
-Try running it with Node directly:
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `MCP_TRANSPORT` | Transport mode: `stdio` or `httpStream` | `stdio` |
+| `MCP_PORT` | HTTP server port (when using httpStream) | `3000` |
+| `MCP_HOST` | HTTP server host | `0.0.0.0` |
+| `MCP_ENDPOINT` | HTTP endpoint path | `/mcp` |
+| `MCP_BASE_PATH` | Base path for routes | (none) |
+| `MCP_STATELESS` | Enable stateless mode | `false` |
+| `MCP_CORS` | Enable CORS | `true` |
+| `MCP_SSL_CERT` | SSL certificate file path | (none) |
+| `MCP_SSL_KEY` | SSL private key file path | (none) |
+| `MCP_SSL_CA` | SSL CA certificate file path | (none) |
+| `TASK_MASTER_TOOLS` | Tool mode: `all`, `core`, `standard`, or comma-separated list | `core` |
+| `TASK_MASTER_PROJECT_ROOT` | Default project root path | (none) |
+
+### Config Overrides via HTTP Headers
+
+When running in HTTP mode, you can override configuration per client connection by sending custom headers:
+
+**Header Format:**
+```
+X-TaskMaster-Config: {"models":{"main":{"modelId":"gpt-4o"}}}
+```
+
+**Example with curl:**
+```bash
+curl -X POST http://localhost:3000/mcp \
+  -H "Content-Type: application/json" \
+  -H "X-TaskMaster-Config: {\"models\":{\"main\":{\"modelId\":\"gpt-4o\"}},\"global\":{\"logLevel\":\"debug\"}}" \
+  -d '{"method":"initialize","params":{"capabilities":{},"clientInfo":{"name":"test","version":"1.0"},"protocolVersion":"2024-11-05"}}'
+```
+
+**Example with FastMCP client:**
+```typescript
+import { Client } from 'fastmcp';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+
+const transport = new StreamableHTTPClientTransport(
+  new URL('http://localhost:3000/mcp'),
+  {
+    headers: {
+      'X-TaskMaster-Config': JSON.stringify({
+        models: {
+          main: {
+            provider: 'openai',
+            modelId: 'gpt-4o'
+          }
+        },
+        global: {
+          logLevel: 'debug'
+        }
+      })
+    }
+  }
+);
+
+const client = new Client(
+  { name: 'my-client', version: '1.0' },
+  { capabilities: {} }
+);
+
+await client.connect(transport);
+```
+
+### Config Override Format
+
+The `X-TaskMaster-Config` header accepts a JSON object with the same structure as `.taskmaster/config.json`:
+
+```json
+{
+  "models": {
+    "main": {
+      "provider": "openai",
+      "modelId": "gpt-4o",
+      "maxTokens": 32000,
+      "temperature": 0.2
+    }
+  },
+  "global": {
+    "logLevel": "info",
+    "debug": false,
+    "defaultNumTasks": 10,
+    "defaultSubtasks": 5
+  }
+}
+```
+
+## MCP Tools
+
+The server provides the following tools:
+
+### Core Tools (default)
+- `get_tasks` - Get all tasks with optional filtering
+- `get_task` - Get a specific task by ID
+- `add_task` - Create a new task
+- `update_task` - Update an existing task
+- `set_task_status` - Update task status
+- `add_subtask` - Create a subtask
+- `update_subtask` - Update a subtask
+
+### Standard Tools
+- `analyze_project_complexity` - Analyze project complexity
+- `expand_all_tasks` - Expand all tasks with subtasks
+- `move_task` - Move task between tags
+- `parse_prd` - Parse product requirements document
+- `remove_task` - Remove a task
+- `remove_subtask` - Remove a subtask
+- `next_task` - Get the next task to work on
+
+### All Tools
+- All standard tools plus additional advanced functionality
+
+## Development
 
 ```bash
-node node_modules/claude-task-master/scripts/init.js
+# Install dependencies
+npm install
+
+# Build
+npm run build
+
+# Run in development mode (HTTP)
+npm run mcp-server:dev
+
+# Run tests
+npm run test
+
+# Type check
+npm run turbo:typecheck
 ```
+
+## License
+
+MIT with Commons Clause - See [LICENSE](LICENSE) for details.
 
 Or clone the repository and run:
 

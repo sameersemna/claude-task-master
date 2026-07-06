@@ -41,6 +41,8 @@
 		"publish-packages": "turbo run build lint test && changeset version && changeset publish",
 		"inspector": "npx @modelcontextprotocol/inspector node --import file://$(pwd)/mcp-server/preload.mjs dist/mcp-server.js",
 		"mcp-server": "node --import file://$(pwd)/mcp-server/preload.mjs dist/mcp-server.js",
+		"mcp-server:http": "MCP_TRANSPORT=httpStream MCP_PORT=3000 node --import file://$(pwd)/mcp-server/preload.mjs dist/mcp-server.js",
+		"mcp-server:dev": "MCP_TRANSPORT=httpStream MCP_PORT=3000 npm run dev",
 		"format-check": "biome format .",
 		"format": "biome format . --write",
 		"deps:check": "manypkg check || echo 'Note: Workspace package version warnings are expected for internal @tm/* packages'",

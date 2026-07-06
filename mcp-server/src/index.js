@@ -106,24 +106,108 @@ class TaskMasterMCPServer {
 			await this.init();
 		}
 
-		this.server.on('connect', (event) => {
-			event.session.server.sendLoggingMessage({
-				data: {
-					context: event.session.context,
-					message: `MCP Server connected: ${event.session.name || 'unknown client'}`
-				},
-				level: 'info'
-			});
-			this.registerRemoteProvider(event.session);
-		});
+		// Get transport configuration from environment or defaults
+		const transportType = process.env.MCP_TRANSPORT || 'stdio';
+		const port = parseInt(process.env.MCP_PORT || '3000', 10);
+		const host = process.env.MCP_HOST || '0.0.0.0';
+		const endpoint = process.env.MCP_ENDPOINT || '/mcp';
+		const basePath = process.env.MCP_BASE_PATH || ''; // Empty string instead of undefined to avoid "/undefined/mcp"
+		const stateless = process.env.MCP_STATELESS === 'true';
+		const cors = process.env.MCP_CORS !== 'false'; // Default to true
+		const sslCert = process.env.MCP_SSL_CERT || undefined;
+		const sslKey = process.env.MCP_SSL_KEY || undefined;
+		const sslCa = process.env.MCP_SSL_CA || undefined;
 
-		// Start the FastMCP server with increased timeout
-		await this.server.start({
-			transportType: 'stdio',
+		// Configure transport options based on type
+		const transportOptions = {
+			transportType,
 			timeout: 120000 // 2 minutes timeout (in milliseconds)
-		});
+		};
+
+		if (transportType === 'httpStream') {
+			transportOptions.httpStream = {
+				port,
+				host,
+				endpoint: endpoint.startsWith('/') ? endpoint : `/${endpoint}`,
+				basePath: basePath || undefined, // Only set if non-empty to avoid "/undefined/mcp"
+				stateless,
+				cors,
+				sslCert,
+				sslKey,
+				sslCa
+			};
+
+			this.logger.info(`Task Master MCP Server starting in HTTP mode on http://${host}:${port}${basePath || ''}${endpoint}`);
+		} else {
+			this.logger.info('Task Master MCP Server starting in STDIO mode');
+		}
+
+		// Start the FastMCP server
+		await this.server.start(transportOptions);
+
+		// Register config override handler for HTTP connections
+		if (transportType === 'httpStream') {
+			this.server.on('connect', (event) => {
+				// Apply config overrides from session headers
+				this.applyConfigOverrides(event.session);
+
+				// Send connection message
+				event.session.server.sendLoggingMessage({
+					data: {
+						context: event.session.context,
+						message: `MCP Server connected: ${event.session.name || 'unknown client'}`
+					},
+					level: 'info'
+				});
+				this.registerRemoteProvider(event.session);
+			});
+		} else {
+			// STDIO mode - no config overrides possible
+			this.server.on('connect', (event) => {
+				event.session.server.sendLoggingMessage({
+					data: {
+						context: event.session.context,
+						message: `MCP Server connected: ${event.session.name || 'unknown client'}`
+					},
+					level: 'info'
+				});
+				this.registerRemoteProvider(event.session);
+			});
+		}
 
 		return this;
+	}
+
+	/**
+	 * Extract and apply config overrides from session headers
+	 * @param {Object} session - The MCP session object
+	 */
+	applyConfigOverrides(session) {
+		// Check if headers are available in session
+		// FastMCP provides headers in session.headers or session.request.headers
+		const headers = session.headers || session.request?.headers || {};
+
+		// Look for Task Master config override header
+		const configHeader = headers['x-taskmaster-config'] || headers['X-TaskMaster-Config'];
+
+		if (configHeader) {
+			try {
+				// Parse the config override from header
+				const configOverrides = JSON.parse(configHeader);
+
+				this.logger.info('Applying config overrides from session headers');
+
+				// Apply overrides to the config manager
+				// We need to merge these with the existing config
+				// For now, we'll store them in session context for tools to use
+				session.taskMasterConfigOverrides = configOverrides;
+
+				// Log the overrides for debugging
+				this.logger.debug(`Config overrides: ${JSON.stringify(configOverrides, null, 2)}`);
+			} catch (error) {
+				this.logger.warn(`Failed to parse config override header: ${error.message}`);
+			}
+		}
 	}
 
 	/**

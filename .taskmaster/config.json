@@ -2,19 +2,19 @@
   "models": {
     "main": {
       "provider": "ollama",
-      "modelId": "gpt-oss:20b-cloud",
+      "modelId": "llama3.2:latest",
       "maxTokens": 32000,
       "temperature": 0.2
     },
     "research": {
       "provider": "ollama",
-      "modelId": "deepseek-v4-pro:cloud",
+      "modelId": "llama3.2:latest",
       "maxTokens": 32000,
       "temperature": 0.2
     },
     "fallback": {
       "provider": "ollama",
-      "modelId": "gemma4:31b",
+      "modelId": "llama3.2:latest",
       "maxTokens": 32000,
       "temperature": 0.2
     }
@@ -26,6 +26,7 @@
     "defaultSubtasks": 5,
     "defaultPriority": "medium",
     "projectName": "Task Master",
+    "ollamaEnabled": true,
     "ollamaBaseURL": "http://promaxgb10-6116:11434",
     "bedrockBaseURL": "https://bedrock.us-east-1.amazonaws.com",
     "responseLanguage": "English",
