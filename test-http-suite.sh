@@ -23,7 +23,7 @@ echo ""
 PROJECT_ROOT="/home/sameer/Shared/Sync/Private/Apps/services/mcp/claude-task-master"
 DOCS_DIR=".taskmaster/docs"
 MCP_HOST="${MCP_HOST:-localhost}"
-MCP_PORT="${MCP_PORT:-3000}"
+MCP_PORT="${MCP_PORT:-11402}"
 MCP_ENDPOINT="${MCP_ENDPOINT:-/mcp}"
 
 # Colors
@@ -188,6 +188,7 @@ run_test() {
     # Make HTTP request with proper headers and session management
     local http_response
     http_response=$(mcp_request "$request_body" "false" "$timeout")
+    echo "Response: $(echo "$http_response" | python3 -m json.tool 2>/dev/null | head -10)"
     
     # Validate response is valid JSON
     local is_valid_json=false

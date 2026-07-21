@@ -1,0 +1,23 @@
+[Unit]
+Description=MCP Task Master
+After=network.target
+
+[Service]
+Type=simple
+User=sameer
+WorkingDirectory=/home/sameer/Shared/Sync/Private/Apps/services/mcp/claude-task-master
+Environment=MCP_TRANSPORT=httpStream
+Environment=MCP_PORT=11402
+Environment=PATH=/home/sameer/.n/n/versions/node/26.3.0/bin:/home/sameer/anaconda3/envs/mcp-google/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+StandardOutput=append:/home/sameer/Shared/Sync/Private/Apps/services/mcp/claude-task-master/service.log
+StandardError=inherit
+
+ExecStart=/home/sameer/.n/n/versions/node/26.3.0/bin/npm run mcp-server
+
+Restart=on-failure
+RestartSec=10
+StartLimitBurst=3
+
+[Install]
+WantedBy=multi-user.target

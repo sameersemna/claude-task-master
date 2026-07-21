@@ -99,3 +99,15 @@ sudo lsof -i -P -n | grep LISTEN | awk -F: '{split($0, a, ":"); gsub(/[ \t\r\n\(
 sudo ss -tulpn | grep LISTEN | awk '{ n=split($5, a, ":"); port=a[n]; if (port >= 80) print port, $0 }' | sort -n | cut -d' ' -f2-
 sudo lsof -i -P -n | grep LISTEN | awk '{ n=split($(NF-1), a, ":"); if (a[n] >= 80) print a[n], $0 }' | sort -n | cut -d' ' -f2-
 
+/home/sameer/.n/n/versions/node/26.3.0/bin/node
+/home/sameer/.n/n/versions/node/26.3.0/bin/npm
+
+
+sudo systemctl stop mcp-task-master.service
+sudo rm ./service.log
+sudo cp ./mcp-task-master.service /etc/systemd/system/mcp-task-master.service
+sudo systemctl daemon-reload
+sudo systemctl enable mcp-task-master.service
+sudo systemctl start mcp-task-master.service
+sudo systemctl status mcp-task-master.service
+journalctl -u mcp-task-master.service -f
