@@ -9,6 +9,7 @@ import ProviderRegistry from '../../src/provider-registry/index.js';
 import { initializeSentry } from '../../src/telemetry/sentry.js';
 import logger from './logger.js';
 import { MCPProvider } from './providers/mcp-provider.js';
+import { normalizeTransportConfiguration } from './runtime.js';
 import {
 	getToolsConfiguration,
 	registerTaskMasterTools
@@ -106,38 +107,32 @@ class TaskMasterMCPServer {
 			await this.init();
 		}
 
-		// Get transport configuration from environment or defaults
-		const transportType = process.env.MCP_TRANSPORT || 'stdio';
-		const port = parseInt(process.env.MCP_PORT || '3000', 10);
-		const host = process.env.MCP_HOST || '0.0.0.0';
-		const endpoint = process.env.MCP_ENDPOINT || '/mcp';
-		const basePath = process.env.MCP_BASE_PATH || ''; // Empty string instead of undefined to avoid "/undefined/mcp"
-		const stateless = process.env.MCP_STATELESS === 'true';
-		const cors = process.env.MCP_CORS !== 'false'; // Default to true
+		const config = normalizeTransportConfiguration(process.env);
+		const transportType = config.transportType;
 		const sslCert = process.env.MCP_SSL_CERT || undefined;
 		const sslKey = process.env.MCP_SSL_KEY || undefined;
 		const sslCa = process.env.MCP_SSL_CA || undefined;
 
-		// Configure transport options based on type
 		const transportOptions = {
 			transportType,
-			timeout: 120000 // 2 minutes timeout (in milliseconds)
+			timeout: 120000,
+			maxRequestBytes: config.maxRequestBytes
 		};
 
 		if (transportType === 'httpStream') {
 			transportOptions.httpStream = {
-				port,
-				host,
-				endpoint: endpoint.startsWith('/') ? endpoint : `/${endpoint}`,
-				basePath: basePath || undefined, // Only set if non-empty to avoid "/undefined/mcp"
-				stateless,
-				cors,
+				port: config.port,
+				host: config.host,
+				endpoint: config.endpoint,
+				basePath: config.basePath || undefined,
+				stateless: config.stateless,
+				cors: config.cors ? { origin: config.allowedOrigins.length > 0 ? config.allowedOrigins : true } : false,
 				sslCert,
 				sslKey,
 				sslCa
 			};
 
-			this.logger.info(`Task Master MCP Server starting in HTTP mode on http://${host}:${port}${basePath || ''}${endpoint}`);
+			this.logger.info(`Task Master MCP Server starting in HTTP mode on http://${config.host}:${config.port}${config.basePath || ''}${config.endpoint}`);
 		} else {
 			this.logger.info('Task Master MCP Server starting in STDIO mode');
 		}

@@ -5,8 +5,10 @@
 
 import { spawnSync } from 'child_process';
 import fs from 'fs';
+import { readFile } from 'node:fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { resolveSafePath, sanitizeErrorMessage } from '../runtime.js';
 import packageJson from '../../../package.json' with { type: 'json' };
 import { getCurrentTag } from '../../../scripts/modules/utils.js';
 import { contextManager } from '../core/context-manager.js'; // Import the singleton
@@ -46,7 +48,7 @@ function getVersionInfo() {
  * @param {Object} log - Logger object
  * @returns {Object} Tag information object
  */
-function getTagInfo(projectRoot, log) {
+async function getTagInfo(projectRoot, log) {
 	try {
 		if (!projectRoot) {
 			log.warn('No project root provided for tag information');
@@ -55,8 +57,7 @@ function getTagInfo(projectRoot, log) {
 
 		const currentTag = getCurrentTag(projectRoot);
 
-		// Read available tags from tasks.json
-		let availableTags = ['master']; // Default fallback
+		let availableTags = ['master'];
 		try {
 			const tasksJsonPath = path.join(
 				projectRoot,
@@ -65,9 +66,9 @@ function getTagInfo(projectRoot, log) {
 				'tasks.json'
 			);
 			if (fs.existsSync(tasksJsonPath)) {
-				const tasksData = JSON.parse(fs.readFileSync(tasksJsonPath, 'utf-8'));
+				const contents = await readFile(tasksJsonPath, 'utf8');
+				const tasksData = JSON.parse(contents);
 
-				// If it's the new tagged format, extract tag keys
 				if (
 					tasksData &&
 					typeof tasksData === 'object' &&
@@ -90,10 +91,10 @@ function getTagInfo(projectRoot, log) {
 
 		return {
 			currentTag: currentTag || 'master',
-			availableTags: availableTags
+			availableTags
 		};
 	} catch (error) {
-		log.warn(`Error getting tag information: ${error.message}`);
+		log.warn(`Error getting tag information: ${sanitizeErrorMessage(error.message)}`);
 		return { currentTag: 'master', availableTags: ['master'] };
 	}
 }
@@ -126,13 +127,13 @@ function getProjectRoot(projectRootRaw, log) {
 
 	// 2. If project root is explicitly provided, use it
 	if (projectRootRaw) {
-		const absolutePath = path.isAbsolute(projectRootRaw)
-			? projectRootRaw
-			: path.resolve(process.cwd(), projectRootRaw);
-
-		log.info(`Using explicitly provided project root: ${absolutePath}`);
-		return absolutePath;
-	}
+			try {
+				const absolutePath = resolveSafePath(projectRootRaw, process.cwd());
+				log.info(`Using explicitly provided project root: ${absolutePath}`);
+				return absolutePath;
+			} catch (error) {
+				log.warn(`Invalid project root provided: ${error.message}`);
+			}
 
 	// 3. If we have a last found project root from a tasks.json search, use that for consistency
 	if (lastFoundProjectRoot) {
@@ -295,7 +296,7 @@ async function handleApiResult(
 	const versionInfo = getVersionInfo();
 
 	// Get tag info if project root is provided
-	const tagInfo = projectRoot ? getTagInfo(projectRoot, log) : null;
+	const tagInfo = projectRoot ? await getTagInfo(projectRoot, log) : null;
 
 	if (!result.success) {
 		const errorMsg = result.error?.message || `Unknown ${errorPrefix}`;
