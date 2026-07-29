@@ -127,13 +127,14 @@ function getProjectRoot(projectRootRaw, log) {
 
 	// 2. If project root is explicitly provided, use it
 	if (projectRootRaw) {
-			try {
-				const absolutePath = resolveSafePath(projectRootRaw, process.cwd());
-				log.info(`Using explicitly provided project root: ${absolutePath}`);
-				return absolutePath;
-			} catch (error) {
-				log.warn(`Invalid project root provided: ${error.message}`);
-			}
+		try {
+			const absolutePath = resolveSafePath(projectRootRaw, process.cwd());
+			log.info(`Using explicitly provided project root: ${absolutePath}`);
+			return absolutePath;
+		} catch (error) {
+			log.warn(`Invalid project root provided: ${error.message}`);
+		}
+	}
 
 	// 3. If we have a last found project root from a tasks.json search, use that for consistency
 	if (lastFoundProjectRoot) {
