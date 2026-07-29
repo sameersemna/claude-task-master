@@ -36,28 +36,25 @@ import {
 	resolveEnvVariable
 } from './utils.js';
 
-// Import provider classes
-import {
-	AnthropicAIProvider,
-	AzureProvider,
-	BedrockAIProvider,
-	ClaudeCodeProvider,
-	CodexCliProvider,
-	GeminiCliProvider,
-	GoogleAIProvider,
-	GrokCliProvider,
-	GroqProvider,
-	LMStudioProvider,
-	OllamaAIProvider,
-	OpenAICompatibleProvider,
-	OpenAIProvider,
-	OpenRouterAIProvider,
-	PerplexityAIProvider,
-	VertexAIProvider,
-	XAIProvider,
-	ZAICodingProvider,
-	ZAIProvider
-} from '../../src/ai-providers/index.js';
+// Import provider classes without the optional Gemini provider, which is loaded dynamically.
+import { AnthropicAIProvider } from '../../src/ai-providers/anthropic.js';
+import { AzureProvider } from '../../src/ai-providers/azure.js';
+import { BedrockAIProvider } from '../../src/ai-providers/bedrock.js';
+import { ClaudeCodeProvider } from '../../src/ai-providers/claude-code.js';
+import { CodexCliProvider } from '../../src/ai-providers/codex-cli.js';
+import { GoogleAIProvider } from '../../src/ai-providers/google.js';
+import { GrokCliProvider } from '../../src/ai-providers/grok-cli.js';
+import { GroqProvider } from '../../src/ai-providers/groq.js';
+import { LMStudioProvider } from '../../src/ai-providers/lmstudio.js';
+import { OllamaAIProvider } from '../../src/ai-providers/ollama.js';
+import { OpenAICompatibleProvider } from '../../src/ai-providers/openai-compatible.js';
+import { OpenAIProvider } from '../../src/ai-providers/openai.js';
+import { OpenRouterAIProvider } from '../../src/ai-providers/openrouter.js';
+import { PerplexityAIProvider } from '../../src/ai-providers/perplexity.js';
+import { VertexAIProvider } from '../../src/ai-providers/google-vertex.js';
+import { XAIProvider } from '../../src/ai-providers/xai.js';
+import { ZAICodingProvider } from '../../src/ai-providers/zai-coding.js';
+import { ZAIProvider } from '../../src/ai-providers/zai.js';
 
 // Import the provider registry
 import ProviderRegistry from '../../src/provider-registry/index.js';
@@ -92,11 +89,20 @@ const PROVIDERS = {
 	vertex: new VertexAIProvider(),
 	'claude-code': new ClaudeCodeProvider(),
 	'codex-cli': new CodexCliProvider(),
-	'gemini-cli': new GeminiCliProvider(),
 	'grok-cli': new GrokCliProvider()
 };
 
-function _getProvider(providerName) {
+async function _getProvider(providerName) {
+	if (providerName === 'gemini-cli') {
+		try {
+			const { GeminiCliProvider } = await import('../../src/ai-providers/gemini-cli.js');
+			return new GeminiCliProvider();
+		} catch (error) {
+			log('warn', `Gemini CLI provider unavailable: ${error.message}`);
+			return null;
+		}
+	}
+
 	// First check the static PROVIDERS object
 	if (PROVIDERS[providerName]) {
 		return PROVIDERS[providerName];
@@ -389,9 +395,9 @@ function _getVertexConfiguration(projectRoot, session) {
  * @returns {string|null} The API key or null if not found/needed.
  * @throws {Error} If a required API key is missing.
  */
-function _resolveApiKey(providerName, session, projectRoot = null) {
+async function _resolveApiKey(providerName, session, projectRoot = null) {
 	// Get provider instance
-	const provider = _getProvider(providerName);
+	const provider = await _getProvider(providerName);
 	if (!provider) {
 		throw new Error(
 			`Unknown provider '${providerName}' for API key resolution.`
@@ -632,7 +638,7 @@ async function _unifiedServiceRunner(serviceType, params) {
 			// --- End Ollama Override ---
 
 			// Get provider instance
-			provider = _getProvider(providerName?.toLowerCase());
+			provider = await _getProvider(providerName?.toLowerCase());
 			if (!provider) {
 				log(
 					'warn',
@@ -675,7 +681,7 @@ async function _unifiedServiceRunner(serviceType, params) {
 
 			// Get AI parameters for the current role
 			roleParams = getParametersForRole(currentRole, effectiveProjectRoot);
-			apiKey = _resolveApiKey(
+			apiKey = await _resolveApiKey(
 				providerName?.toLowerCase(),
 				session,
 				effectiveProjectRoot

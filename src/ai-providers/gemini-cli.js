@@ -14,8 +14,25 @@
  * which extracts them to Gemini's systemInstruction field.
  */
 
-import { createGeminiProvider } from 'ai-sdk-provider-gemini-cli';
 import { BaseAIProvider } from './base-provider.js';
+
+let createGeminiProvider = null;
+
+async function getGeminiProviderFactory() {
+	if (createGeminiProvider) {
+		return createGeminiProvider;
+	}
+
+	try {
+		const mod = await import('ai-sdk-provider-gemini-cli');
+		createGeminiProvider = mod.createGeminiProvider;
+		return createGeminiProvider;
+	} catch (error) {
+		throw new Error(
+			'Gemini CLI provider package is not installed. Install ai-sdk-provider-gemini-cli to enable Gemini CLI support.'
+		);
+	}
+}
 
 export class GeminiCliProvider extends BaseAIProvider {
 	constructor() {
@@ -47,6 +64,8 @@ export class GeminiCliProvider extends BaseAIProvider {
 	 */
 	async getClient(params) {
 		try {
+			const factory = await getGeminiProviderFactory();
+
 			// Primary use case: Use existing gemini CLI authentication via OAuth
 			// Secondary use case: Direct API key (for compatibility)
 			let authOptions = {};
@@ -70,7 +89,7 @@ export class GeminiCliProvider extends BaseAIProvider {
 			}
 
 			// Create and return the provider
-			return createGeminiProvider(authOptions);
+			return factory(authOptions);
 		} catch (error) {
 			this.handleError('client initialization', error);
 		}
