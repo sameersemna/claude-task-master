@@ -4,8 +4,8 @@
  * Test script to debug parse_prd provider resolution
  */
 
-import { findProjectRoot } from './dist/utils-CEAITIDG.js';
-import { parsePRD } from './dist/task-manager-JFhfZYdY.js';
+import { findProjectRoot } from './dist/utils-DCyRt5c3.js';
+import { parsePRD } from './dist/task-manager-sg5Oc0Ge.js';
 
 const projectRoot = findProjectRoot();
 console.log('Project root:', projectRoot);

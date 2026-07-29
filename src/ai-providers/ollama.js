@@ -22,6 +22,38 @@ export class OllamaAIProvider extends BaseAIProvider {
 	}
 
 	/**
+	 * Ollama expects system prompts as an `instructions` field rather than role-based
+	 * system messages. Convert them before sending the request.
+	 */
+	prepareRequestPayload(params) {
+		const messages = Array.isArray(params.messages) ? params.messages : [];
+		const systemMessages = messages.filter((message) => message.role === 'system');
+		const nonSystemMessages = messages.filter((message) => message.role !== 'system');
+		const instructions = systemMessages
+			.map((message) => this.stringifyContent(message.content))
+			.filter(Boolean)
+			.join('\n\n');
+
+		return {
+			messages: nonSystemMessages,
+			instructions: instructions || params.instructions
+		};
+	}
+
+	stringifyContent(content) {
+		if (typeof content === 'string') {
+			return content;
+		}
+		if (Array.isArray(content)) {
+			return content.map((part) => this.stringifyContent(part)).join('\n');
+		}
+		if (content && typeof content === 'object') {
+			return JSON.stringify(content);
+		}
+		return '';
+	}
+
+	/**
 	 * Creates and returns an Ollama client instance.
 	 * @param {object} params - Parameters for client initialization
 	 * @param {string} [params.baseURL] - Optional Ollama base URL (defaults to http://localhost:11434)

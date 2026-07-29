@@ -247,6 +247,17 @@ export class BaseAIProvider {
 	}
 
 	/**
+	 * Allows providers to transform request payloads before sending them to the SDK.
+	 * Default implementation passes messages through unchanged.
+	 */
+	prepareRequestPayload(params) {
+		return {
+			messages: params.messages,
+			instructions: params.instructions
+		};
+	}
+
+	/**
 	 * Common error handler
 	 */
 	handleError(operation, error) {
@@ -333,10 +344,12 @@ export class BaseAIProvider {
 			};
 
 			const telemetryConfig = getAITelemetryConfig(functionId, metadata);
+			const { messages, instructions } = this.prepareRequestPayload(params);
 
 			const result = await generateText({
 				model: client(params.modelId),
-				messages: params.messages,
+				messages,
+				...(instructions !== undefined ? { instructions } : {}),
 				...this.prepareTokenParam(params.modelId, params.maxTokens),
 				...(this.supportsTemperature && params.temperature !== undefined
 					? { temperature: params.temperature }
@@ -397,10 +410,12 @@ export class BaseAIProvider {
 			};
 
 			const telemetryConfig = getAITelemetryConfig(functionId, metadata);
+			const { messages, instructions } = this.prepareRequestPayload(params);
 
 			const stream = await streamText({
 				model: client(params.modelId),
-				messages: params.messages,
+				messages,
+				...(instructions !== undefined ? { instructions } : {}),
 				...this.prepareTokenParam(params.modelId, params.maxTokens),
 				...(this.supportsTemperature && params.temperature !== undefined
 					? { temperature: params.temperature }
@@ -457,12 +472,14 @@ export class BaseAIProvider {
 			};
 
 			const telemetryConfig = getAITelemetryConfig(functionId, metadata);
+			const { messages, instructions } = this.prepareRequestPayload(params);
 
 			const schema = buildSafeSchema(params.schema);
 
 			const result = await streamObject({
 				model: client(params.modelId),
-				messages: params.messages,
+				messages,
+				...(instructions !== undefined ? { instructions } : {}),
 				schema,
 				mode: params.mode || 'auto',
 				maxOutputTokens: params.maxTokens,
@@ -523,12 +540,14 @@ export class BaseAIProvider {
 			};
 
 			const telemetryConfig = getAITelemetryConfig(functionId, metadata);
+			const { messages, instructions } = this.prepareRequestPayload(params);
 
 			const schema = buildSafeSchema(params.schema);
 
 			const result = await generateObject({
 				model: client(params.modelId),
-				messages: params.messages,
+				messages,
+				...(instructions !== undefined ? { instructions } : {}),
 				schema,
 				mode: this.needsExplicitJsonSchema ? 'json' : 'auto',
 				schemaName: params.objectName,

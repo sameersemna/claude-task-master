@@ -15,7 +15,7 @@ echo ""
 PROJECT_ROOT="/home/sameer/Shared/Sync/Private/Apps/services/mcp/claude-task-master"
 DOCS_DIR=".taskmaster/docs"
 MCP_HOST="${MCP_HOST:-localhost}"
-MCP_PORT="${MCP_PORT:-3000}"
+MCP_PORT="${MCP_PORT:-11402}"
 MCP_ENDPOINT="${MCP_ENDPOINT:-/mcp}"
 
 # Colors
@@ -52,7 +52,7 @@ else
     echo -e "${RED}✗ MCP server not found at http://${MCP_HOST}:${MCP_PORT}${NC}"
     echo -e "${YELLOW}Note: The MCP server must be running in HTTP mode before running this test.${NC}"
     echo -e "${YELLOW}Start the server with: npm run mcp-server:http${NC}"
-    echo -e "${YELLOW}Or with custom config: MCP_TRANSPORT=httpStream MCP_PORT=3000 npm run mcp-server${NC}"
+    echo -e "${YELLOW}Or with custom config: MCP_TRANSPORT=httpStream MCP_PORT=11402 npm run mcp-server${NC}"
     exit 1
 fi
 
